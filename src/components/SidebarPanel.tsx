@@ -25,6 +25,9 @@ interface SidebarPanelProps {
   phase: GamePhase;
   waveIndex: number;
   atp: number;
+  hp: number;
+  maxHp: number;
+  repairCost: number;
   academicMode: boolean;
   placingTowerType: TowerType | null;
   selectedTower: Tower | null;
@@ -34,6 +37,7 @@ interface SidebarPanelProps {
   onChangeCurvature: (towerId: string, curvature: number) => void;
   onUpgradeTower: (towerId: string) => void;
   onSellTower: (towerId: string) => void;
+  onRepairFortress: () => void;
 }
 
 const MEMORY_CATEGORIES: MemoryCategory[] = ['bacteria', 'virus', 'toxin'];
@@ -43,6 +47,9 @@ export function SidebarPanel({
   phase,
   waveIndex,
   atp,
+  hp,
+  maxHp,
+  repairCost,
   academicMode,
   placingTowerType,
   selectedTower,
@@ -52,20 +59,80 @@ export function SidebarPanel({
   onChangeCurvature,
   onUpgradeTower,
   onSellTower,
+  onRepairFortress,
 }: SidebarPanelProps) {
   const nextWave = getWaveDefinition(mode, waveIndex);
 
+  // Aggregate Wave Scout counts
+  const scoutCounts: Record<'bacteria' | 'virus' | 'toxin' | 'boss', number> = {
+    bacteria: 0,
+    virus: 0,
+    toxin: 0,
+    boss: 0,
+  };
+  if (nextWave) {
+    for (const g of nextWave.groups) {
+      scoutCounts[g.enemyType] += g.count;
+    }
+  }
+  const scoutEntries = (['bacteria', 'virus', 'toxin', 'boss'] as const).filter(
+    (k) => scoutCounts[k] > 0
+  );
+
   return (
     <aside className="sidebar">
-      {/* Wave Preview Banner */}
+      {/* Wave Scout & Preview Banner */}
       {phase === 'PREP' && nextWave && (
         <section className="panel-card wave-brief">
           <div className="panel-title-row">
-            <span className="badge-prep">PHA CHUẨN BỊ</span>
+            <span className="badge-prep">🔭 TRINH SÁT WAVE</span>
             <span className="wave-brief-num">Wave {nextWave.waveNumber}</span>
           </div>
           <h2 className="wave-brief-title">{nextWave.title}</h2>
           <p className="wave-brief-sub">{nextWave.subtitle}</p>
+          {scoutEntries.length > 0 && (
+            <div className="scout-chips">
+              {scoutEntries.map((type) => {
+                const def = ENEMY_DEFINITIONS[type];
+                return (
+                  <span
+                    key={type}
+                    className="scout-chip"
+                    style={{ borderColor: `${def.color}66` }}
+                    title={`Khắc chế bởi ${TOWER_DEFINITIONS[def.counteredBy].name}`}
+                  >
+                    <img
+                      src={SPRITE_PATHS[type]}
+                      alt={def.name}
+                      className="scout-chip-icon"
+                    />
+                    <span style={{ color: def.accentColor }}>{def.name}</span>
+                    <strong>×{scoutCounts[type]}</strong>
+                  </span>
+                );
+              })}
+            </div>
+          )}
+        </section>
+      )}
+
+      {/* Fortress Repair Action (when damaged) */}
+      {(phase === 'PREP' || phase === 'WAVE') && hp < maxHp && (
+        <section className="panel-card repair-card">
+          <div className="panel-title-row" style={{ marginBottom: 6 }}>
+            <span style={{ fontSize: 12, fontWeight: 700, color: '#4ade80' }}>
+              🏰 Sửa Chữa Thành Trì ({hp}/{maxHp} HP)
+            </span>
+          </div>
+          <button
+            type="button"
+            className="btn btn-upgrade"
+            style={{ width: '100%' }}
+            disabled={atp < repairCost}
+            onClick={onRepairFortress}
+          >
+            🔧 Hồi +3 HP Thành Trì ({repairCost} ATP)
+          </button>
         </section>
       )}
 

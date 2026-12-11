@@ -1,4 +1,5 @@
 import type { MapId } from '../data/map';
+import type { TechBonuses } from '../data/techTree';
 
 export interface Vec2 {
   x: number;
@@ -183,11 +184,20 @@ export interface StemMission {
   completed: boolean;
 }
 
+export interface DamageBySource {
+  macrophage: number;
+  bcell: number;
+  tcell: number;
+  hero: number;
+  spells: number;
+}
+
 export interface GameStats {
   totalKills: number;
   killsByType: Record<EnemyType, number>;
   towersBuilt: number;
   totalDamageDealt: number;
+  damageBySource: DamageBySource;
   virusesInterrupted: number;
   toxinsNeutralized: number;
   opsonizedHits: number;
@@ -282,4 +292,5 @@ export interface GameState {
   placementValid: boolean;
   lastWaveSummaryNumber: number | null;
   soundEvents: SoundEvent[];
+  techBonuses: TechBonuses;
 }

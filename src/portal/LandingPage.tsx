@@ -1,23 +1,30 @@
 import { ENEMY_DEFINITIONS } from '../data/enemies';
 import { TOWER_DEFINITIONS, TOWER_ORDER } from '../data/towers';
+import type { SystemAnnouncement } from '../network/onlineApi';
 import { LOGO_PATH, SPRITE_PATHS } from '../scene/spriteTextures';
 import { useAuthStore } from '../store/authStore';
 
 interface LandingPageProps {
   soundMuted: boolean;
+  announcement: SystemAnnouncement | null;
   onToggleSound: () => void;
   onEnterPortal: () => void;
   onOpenCompendium: () => void;
   onOpenLeaderboard: () => void;
+  onOpenProfileHub: (tab?: 'profile' | 'daily' | 'history' | 'giftcode') => void;
+  onOpenAdmin: () => void;
   onOpenAuth: (tab: 'login' | 'register') => void;
 }
 
 export function LandingPage({
   soundMuted,
+  announcement,
   onToggleSound,
   onEnterPortal,
   onOpenCompendium,
   onOpenLeaderboard,
+  onOpenProfileHub,
+  onOpenAdmin,
   onOpenAuth,
 }: LandingPageProps) {
   const user = useAuthStore((s) => s.user);
@@ -62,6 +69,22 @@ export function LandingPage({
             onClick={onOpenCompendium}
           >
             Sổ tay Tri Thức
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => onOpenProfileHub('giftcode')}
+            title="Hồ sơ Chỉ huy, Nhiệm vụ ngày & Nhập Giftcode"
+          >
+            🎁 Quà &amp; Hồ sơ
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={onOpenAdmin}
+            title="Trang Quản trị / Giáo viên (Admin CMS)"
+          >
+            🛡️ Admin
           </button>
 
           {user ? (
@@ -110,6 +133,13 @@ export function LandingPage({
       </nav>
 
       <main className="landing-content">
+        {announcement && (
+          <div className="announcement-banner">
+            <span className="badge-stem">📢 THÔNG BÁO</span>
+            <strong>{announcement.title}:</strong>
+            <span>{announcement.message}</span>
+          </div>
+        )}
         <section className="hero-section">
           <img
             src={LOGO_PATH}

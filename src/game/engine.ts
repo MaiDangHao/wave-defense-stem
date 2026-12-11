@@ -16,6 +16,7 @@ import {
   getCounterMultiplier,
   getTowerStats,
 } from '../data/towers';
+import { computeTechBonuses, type TechBonuses } from '../data/techTree';
 import { WAVES } from '../data/waves';
 import {
   clamp,
@@ -231,10 +232,16 @@ export function getWaveDefinition(mode: GameMode, waveIndex: number): WaveDefini
 
 export function createInitialGameState(
   mode: GameMode = 'campaign',
-  mapId: MapId = 'bloodstream'
+  mapId: MapId = 'bloodstream',
+  techBonuses: TechBonuses = computeTechBonuses(undefined)
 ): GameState {
   const map = getMapById(mapId);
-  const startAtp = (mode === 'boss_rush' ? 420 : 220) + map.bonusAtpStart;
+  const startAtp =
+    (mode === 'boss_rush' ? 420 : 220) +
+    map.bonusAtpStart +
+    techBonuses.bonusStartAtp;
+  const maxHp = 20 + techBonuses.fortressBonusHp;
+  const heroMaxHp = 450 + techBonuses.heroBonusHp;
   const totalWaves = mode === 'campaign' ? WAVES.length : mode === 'boss_rush' ? BOSS_RUSH_WAVES.length : null;
   return {
     mode,
@@ -244,8 +251,8 @@ export function createInitialGameState(
     totalWaves,
     quizUsedThisWave: false,
     atp: startAtp,
-    hp: 20,
-    maxHp: 20,
+    hp: maxHp,
+    maxHp,
     speedMultiplier: 1,
     paused: false,
     academicMode: true,
@@ -266,6 +273,13 @@ export function createInitialGameState(
       killsByType: { bacteria: 0, virus: 0, toxin: 0, boss: 0 },
       towersBuilt: 0,
       totalDamageDealt: 0,
+      damageBySource: {
+        macrophage: 0,
+        bcell: 0,
+        tcell: 0,
+        hero: 0,
+        spells: 0,
+      },
       virusesInterrupted: 0,
       toxinsNeutralized: 0,
       opsonizedHits: 0,
@@ -285,8 +299,8 @@ export function createInitialGameState(
     hero: {
       pos: { x: 2.5, y: 0.5 },
       targetPos: null,
-      hp: 450,
-      maxHp: 450,
+      hp: heroMaxHp,
+      maxHp: heroMaxHp,
       atk: 42,
       speed: 4.4,
       pose: 'idle',
@@ -301,28 +315,55 @@ export function createInitialGameState(
     placementValid: false,
     lastWaveSummaryNumber: null,
     soundEvents: [],
+    techBonuses: { ...techBonuses },
   };
 }
 
 export function startNewGame(
   state: GameState,
   mode: GameMode = state.mode,
-  mapId: MapId = state.mapId
+  mapId: MapId = state.mapId,
+  techBonuses: TechBonuses = state.techBonuses
 ): void {
   const prevAcademic = state.academicMode;
-  const fresh = createInitialGameState(mode, mapId);
+  const fresh = createInitialGameState(mode, mapId, techBonuses);
   Object.assign(state, fresh);
   state.academicMode = prevAcademic;
   state.phase = 'PREP';
 }
 
-export function claimQuizReward(state: GameState, isCorrect: boolean): number {
+export function repairFortress(state: GameState): boolean {
+  if (state.phase !== 'PREP' && state.phase !== 'WAVE') return false;
+  if (state.hp >= state.maxHp) return false;
+  const cost = state.techBonuses.repairCost;
+  if (state.atp < cost) return false;
+
+  const healAmount = Math.min(3, state.maxHp - state.hp);
+  state.atp -= cost;
+  state.hp += healAmount;
+  const fortPos = getMapById(state.mapId).fortressPos;
+  spawnBurst(state, fortPos, '#4ade80', 18);
+  state.floatingTexts.push({
+    pos: { x: fortPos.x, y: fortPos.y + 0.6 },
+    text: `+${healAmount} HP Thành Trì!`,
+    color: '#4ade80',
+    life: 1.2,
+    maxLife: 1.2,
+  });
+  state.soundEvents.push({ type: 'upgrade' });
+  return true;
+}
+
+export function claimQuizReward(
+  state: GameState,
+  isCorrect: boolean,
+  rewardAmount = 45
+): number {
   state.quizUsedThisWave = true;
   if (!isCorrect) return 0;
-  const reward = 45;
-  state.atp += reward;
+  state.atp += rewardAmount;
   state.stats.quizzesCorrectThisMatch += 1;
-  return reward;
+  return rewardAmount;
 }
 
 function advanceMission(state: GameState, amount = 1): void {
@@ -461,6 +502,7 @@ export function castSpellAt(state: GameState, worldPos: Vec2): boolean {
         state.stats.toxinsNeutralized += 1;
       }
       state.stats.totalDamageDealt += dmg;
+      state.stats.damageBySource.spells += dmg;
       state.floatingTexts.push({
         pos: { x: enemy.pos.x, y: enemy.pos.y + 0.45 },
         text: `${dmg}!`,
@@ -869,7 +911,7 @@ function updateHero(state: GameState, dt: number): void {
 
   // Cast Special Skill: "Sóng Diệt Virus" (AoE golden wave)
   if (hero.skillCooldown <= 0 && nearby.length >= 1) {
-    hero.skillCooldown = 8.5;
+    hero.skillCooldown = Math.max(4.5, 8.5 - state.techBonuses.heroSkillCdReduction);
     hero.skillAnimTimer = 0.75;
     hero.pose = 'skill';
     state.shockwaves.push({
@@ -890,6 +932,7 @@ function updateHero(state: GameState, dt: number): void {
       enemy.hp -= dmg;
       enemy.hitFlashTimer = 0.14;
       state.stats.totalDamageDealt += dmg;
+      state.stats.damageBySource.hero += dmg;
       if (enemy.hp <= 0) {
         handleEnemyDeath(state, enemy, null);
       }
@@ -905,6 +948,7 @@ function updateHero(state: GameState, dt: number): void {
     meleeTarget.hp -= hero.atk;
     meleeTarget.hitFlashTimer = 0.1;
     state.stats.totalDamageDealt += hero.atk;
+    state.stats.damageBySource.hero += hero.atk;
     spawnBurst(state, meleeTarget.pos, '#fb7185', 6);
     state.soundEvents.push({ type: 'hit', isCounter: true });
     if (meleeTarget.hp <= 0) {
@@ -937,6 +981,7 @@ function updateAllies(state: GameState, dt: number): void {
       target.hp -= ally.damage;
       target.hitFlashTimer = 0.1;
       state.stats.totalDamageDealt += ally.damage;
+      state.stats.damageBySource.spells += ally.damage;
       spawnBurst(state, target.pos, '#e0f2fe', 4);
       state.soundEvents.push({ type: 'hit', isCounter: false });
       if (target.hp <= 0) {
@@ -1071,6 +1116,7 @@ function updateTowers(state: GameState, dt: number): void {
     }
 
     const stats = getTowerStats(tower.type, tower.level);
+    const effectiveRange = stats.range * state.techBonuses.rangeMultiplier;
     const def = TOWER_DEFINITIONS[tower.type];
 
     // Memory fire-rate bonus for the counter category
@@ -1088,7 +1134,7 @@ function updateTowers(state: GameState, dt: number): void {
       // Find enemy inside circle (x - a)^2 + (y - b)^2 <= R^2
       const target = findBestEnemy(
         state.enemies,
-        (e) => pointInCircle(e.pos, tower.pos, stats.range),
+        (e) => pointInCircle(e.pos, tower.pos, effectiveRange),
         'bacteria'
       );
       if (target) {
@@ -1112,7 +1158,7 @@ function updateTowers(state: GameState, dt: number): void {
           pointInSector(
             e.pos,
             tower.pos,
-            stats.range,
+            effectiveRange,
             tower.aimAngleDeg,
             stats.sectorAngleDeg ?? 68
           ),
@@ -1138,7 +1184,7 @@ function updateTowers(state: GameState, dt: number): void {
         tower.pos,
         tower.aimAngleDeg,
         tower.curvature,
-        stats.range
+        effectiveRange
       );
       if (nearEnemy) {
         tower.lastTargetPos = { ...nearEnemy.pos };
@@ -1155,7 +1201,7 @@ function updateTowers(state: GameState, dt: number): void {
             origin: { ...tower.pos },
             aimAngleRad: degToRad(tower.aimAngleDeg),
             curvature: tower.curvature,
-            maxLength: stats.range,
+            maxLength: effectiveRange,
             traveled: 0,
             speed: 10.5,
             pierceLeft: stats.pierce ?? 3,
@@ -1315,7 +1361,11 @@ function applyProjectileHit(
   enemy: Enemy
 ): void {
   const tower = state.towers.find((t) => t.id === proj.towerId);
-  const counterMult = getCounterMultiplier(proj.towerType, enemy.type);
+  const baseCounterMult = getCounterMultiplier(proj.towerType, enemy.type);
+  const counterMult =
+    baseCounterMult > 1.2
+      ? baseCounterMult + state.techBonuses.counterDamageBonus
+      : baseCounterMult;
   const opsonizeMult = enemy.opsonizedTimer > 0 ? 1.25 : 1.0;
 
   let memoryMult = 1.0;
@@ -1327,6 +1377,7 @@ function applyProjectileHit(
   enemy.hp -= finalDamage;
   enemy.hitFlashTimer = 0.1;
   state.stats.totalDamageDealt += finalDamage;
+  state.stats.damageBySource[proj.towerType] += finalDamage;
   if (enemy.opsonizedTimer > 0) {
     state.stats.opsonizedHits += 1;
     if (state.currentMission.id === 'm_w4') {
@@ -1344,7 +1395,7 @@ function applyProjectileHit(
     enemy.slowFactor = Math.max(enemy.slowFactor, slowFactor);
   } else if (proj.towerType === 'bcell') {
     const wasUnmarkedToxin = enemy.type === 'toxin' && enemy.opsonizedTimer <= 0;
-    enemy.opsonizedTimer = 4.2;
+    enemy.opsonizedTimer = 4.2 + state.techBonuses.opsonizeExtraSec;
     if (wasUnmarkedToxin) {
       state.stats.toxinsNeutralized += 1;
       if (state.currentMission.id === 'm_w2') {

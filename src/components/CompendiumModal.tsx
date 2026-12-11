@@ -7,7 +7,19 @@ interface CompendiumModalProps {
 }
 
 export function CompendiumModal({ onClose }: CompendiumModalProps) {
-  const [tab, setTab] = useState<'biology' | 'math'>('biology');
+  const [tab, setTab] = useState<'biology' | 'math' | 'lab'>('biology');
+  const [labA, setLabA] = useState(1);
+  const [labB, setLabB] = useState(-1);
+  const [labR, setLabR] = useState(3);
+  const [labX, setLabX] = useState(3);
+  const [labY, setLabY] = useState(1);
+
+  const labDx = labX - labA;
+  const labDy = labY - labB;
+  const labDistSq = labDx * labDx + labDy * labDy;
+  const labDist = Math.sqrt(labDistSq);
+  const labInside = labDistSq <= labR * labR;
+  const labArea = Math.PI * labR * labR;
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -49,6 +61,13 @@ export function CompendiumModal({ onClose }: CompendiumModalProps) {
             onClick={() => setTab('math')}
           >
             Toán học: Tọa độ Oxy & Công thức
+          </button>
+          <button
+            type="button"
+            className={`tab-btn ${tab === 'lab' ? 'is-active' : ''}`}
+            onClick={() => setTab('lab')}
+          >
+            🧪 Phòng Lab Tương Tác Oxy
           </button>
         </div>
 
@@ -122,8 +141,29 @@ export function CompendiumModal({ onClose }: CompendiumModalProps) {
                 );
               })}
             </div>
+            <h3 className="comp-subhead">
+              So sánh Miễn dịch Bẩm sinh vs Miễn dịch Thích ứng
+            </h3>
+            <div className="knowledge-grid" style={{ marginBottom: 8 }}>
+              <div className="knowledge-box bio-box">
+                <span className="k-tag">🛡️ MIỄN DỊCH BẨM SINH (KHÔNG ĐẶC HIỆU)</span>
+                <p>
+                  Phản ứng tức thì ngay khi mầm bệnh xâm nhập. Đại diện trong game:{' '}
+                  <strong>Đại thực bào</strong> (thực bào Vi khuẩn) và{' '}
+                  <strong>Tiếp viện Bạch cầu</strong> chặn đường.
+                </p>
+              </div>
+              <div className="knowledge-box math-box">
+                <span className="k-tag">🎯 MIỄN DỊCH THÍCH ỨNG (ĐẶC HIỆU)</span>
+                <p>
+                  Nhận diện chính xác từng kháng nguyên &amp; tạo <strong>Trí nhớ miễn dịch</strong>{' '}
+                  (nguyên lý Vắc-xin). Đại diện: <strong>Tế bào B</strong> (kháng thể) và{' '}
+                  <strong>Tế bào T / Hero T-Cyto</strong> (CD8+).
+                </p>
+              </div>
+            </div>
           </div>
-        ) : (
+        ) : tab === 'math' ? (
           <div className="compendium-scroll">
             <div className="math-doc-list">
               <div className="comp-item">
@@ -156,12 +196,120 @@ export function CompendiumModal({ onClose }: CompendiumModalProps) {
               <div className="comp-item">
                 <strong>4. Tế bào T — Vùng hình quạt tròn (Circular Sector)</strong>
                 <div className="formula-box">
-                  d ≤ R và |∠(v⃗, u⃗_α)| ≤ θ / 2
+                  d ≤ R và |∠(v⃗, u⃗_α)| ≤ θ / 2 · Diện tích S = πR² · (θ / 360°)
                 </div>
                 <p>
                   Tầm bắn xa hơn hình tròn nhưng tập trung trong góc mở θ quanh hướng α. Xoay α
                   dọc theo trục đường đi dài để khóa Virus lâu nhất.
                 </p>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="compendium-scroll">
+            <div className="comp-item" style={{ marginBottom: 12 }}>
+              <strong>🧪 Thí nghiệm Hình tròn Tầm bắn &amp; Khoảng cách Euclidean</strong>
+              <p style={{ marginTop: 4 }}>
+                Kéo các thanh trượt để đổi tọa độ tâm tháp <strong>I(a, b)</strong>, bán kính{' '}
+                <strong>R</strong> và vị trí mầm bệnh <strong>M(x, y)</strong>, xem hệ thức Toán
+                học thay đổi trực tiếp:
+              </p>
+
+              <div className="lab-sliders-grid">
+                <label className="slider-group">
+                  <div className="slider-label-row">
+                    <span>Tâm tháp a (Ox)</span>
+                    <span className="mono-val">{labA}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={-6}
+                    max={6}
+                    step={1}
+                    value={labA}
+                    onChange={(e) => setLabA(Number(e.target.value))}
+                  />
+                </label>
+
+                <label className="slider-group">
+                  <div className="slider-label-row">
+                    <span>Tâm tháp b (Oy)</span>
+                    <span className="mono-val">{labB}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={-4}
+                    max={4}
+                    step={1}
+                    value={labB}
+                    onChange={(e) => setLabB(Number(e.target.value))}
+                  />
+                </label>
+
+                <label className="slider-group">
+                  <div className="slider-label-row">
+                    <span>Bán kính R</span>
+                    <span className="mono-val">{labR}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={1}
+                    max={6}
+                    step={0.5}
+                    value={labR}
+                    onChange={(e) => setLabR(Number(e.target.value))}
+                  />
+                </label>
+
+                <label className="slider-group">
+                  <div className="slider-label-row">
+                    <span>Mầm bệnh x</span>
+                    <span className="mono-val">{labX}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={-8}
+                    max={8}
+                    step={1}
+                    value={labX}
+                    onChange={(e) => setLabX(Number(e.target.value))}
+                  />
+                </label>
+
+                <label className="slider-group">
+                  <div className="slider-label-row">
+                    <span>Mầm bệnh y</span>
+                    <span className="mono-val">{labY}</span>
+                  </div>
+                  <input
+                    type="range"
+                    min={-5}
+                    max={5}
+                    step={1}
+                    value={labY}
+                    onChange={(e) => setLabY(Number(e.target.value))}
+                  />
+                </label>
+              </div>
+
+              <div className="formula-box" style={{ marginTop: 10 }}>
+                d(I, M) = √(({labX} − ({labA}))² + ({labY} − ({labB}))²) = √({labDx * labDx} +{' '}
+                {labDy * labDy}) = √{labDistSq} ≈ <strong>{labDist.toFixed(2)}</strong>
+                {'  |  '}
+                R = <strong>{labR}</strong> (R² = {(labR * labR).toFixed(2)})
+                {'  |  '}
+                Diện tích S = πR² ≈ <strong>{labArea.toFixed(2)}</strong>
+              </div>
+
+              <div
+                className={`quiz-feedback ${labInside ? 'is-ok' : 'is-bad'}`}
+                style={{ marginTop: 8 }}
+              >
+                <strong>
+                  {labInside
+                    ? `✓ TRÚNG MỤC TIÊU! Vì d = ${labDist.toFixed(2)} ≤ R = ${labR} nên M(${labX}, ${labY}) nằm trong vùng phủ hình tròn.`
+                    : `✕ NGOÀI TẦM BẮN! Vì d = ${labDist.toFixed(2)} > R = ${labR} nên cần nâng cấp tăng R hoặc dời tâm tháp gần M hơn.`}
+                </strong>
               </div>
             </div>
           </div>

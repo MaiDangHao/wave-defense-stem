@@ -86,6 +86,7 @@ interface AuthStore {
     password: string;
   }) => Promise<AuthResult>;
   login: (payload: { identifier: string; password: string }) => Promise<AuthResult>;
+  updateDisplayName: (newName: string) => AuthResult;
   logout: () => void;
 }
 
@@ -177,6 +178,23 @@ export const useAuthStore = create<AuthStore>((set) => ({
     };
     saveSessionUser(sessionUser);
     set({ user: sessionUser });
+    return { ok: true };
+  },
+
+  updateDisplayName: (newName) => {
+    const clean = newName.trim();
+    if (clean.length < 2 || clean.length > 28) {
+      return { ok: false, error: 'Tên hiển thị cần từ 2 đến 28 ký tự.' };
+    }
+    const current = loadSessionUser();
+    if (!current) return { ok: false, error: 'Bạn cần đăng nhập để đổi tên.' };
+    const updated: AuthUser = { ...current, displayName: clean };
+    const accounts = loadAccounts().map((a) =>
+      a.id === current.id ? { ...a, displayName: clean } : a
+    );
+    saveAccounts(accounts);
+    saveSessionUser(updated);
+    set({ user: updated });
     return { ok: true };
   },
 

@@ -17,6 +17,7 @@ import {
   computeStarRating,
   createInitialGameState,
   placeTowerAt,
+  repairFortress,
   selectSpellToCast,
   selectTowerAt,
   selectTowerToPlace,
@@ -43,12 +44,20 @@ import type {
   TowerType,
   Vec2,
 } from './game/types';
-import { submitMatchScore } from './network/onlineApi';
+import { computeTechBonuses } from './data/techTree';
+import {
+  fetchActiveAnnouncement,
+  submitMatchScore,
+  type SystemAnnouncement,
+} from './network/onlineApi';
+import { AdminDashboardModal } from './portal/AdminDashboardModal';
 import { AuthModal } from './portal/AuthModal';
 import { LandingPage } from './portal/LandingPage';
 import { LeaderboardModal } from './portal/LeaderboardModal';
 import { ModeMenu } from './portal/ModeMenu';
 import { OnlineRoomModal } from './portal/OnlineRoomModal';
+import { ProfileHubModal } from './portal/ProfileHubModal';
+import { TechTreeModal } from './portal/TechTreeModal';
 import { Scene3D } from './scene/Scene3D';
 import { SPRITE_PATHS } from './scene/spriteTextures';
 import { useAuthStore } from './store/authStore';
@@ -65,6 +74,7 @@ interface HudSnapshot {
   atp: number;
   hp: number;
   maxHp: number;
+  repairCost: number;
   speedMultiplier: 1 | 2;
   paused: boolean;
   remainingEnemies: number;
@@ -95,6 +105,7 @@ function createHudSnapshot(state: GameState): HudSnapshot {
     atp: state.atp,
     hp: state.hp,
     maxHp: state.maxHp,
+    repairCost: state.techBonuses.repairCost,
     speedMultiplier: state.speedMultiplier,
     paused: state.paused,
     remainingEnemies: state.enemies.length + state.spawnQueue.length,
@@ -112,6 +123,7 @@ function createHudSnapshot(state: GameState): HudSnapshot {
     stats: {
       ...state.stats,
       killsByType: { ...state.stats.killsByType },
+      damageBySource: { ...state.stats.damageBySource },
       quadrantsUsed: [...state.stats.quadrantsUsed],
     },
     currentMission: { ...state.currentMission },
@@ -127,6 +139,12 @@ export function App() {
   const [showQuiz, setShowQuiz] = useState(false);
   const [showLeaderboard, setShowLeaderboard] = useState(false);
   const [showOnlineRoom, setShowOnlineRoom] = useState(false);
+  const [showTechTree, setShowTechTree] = useState(false);
+  const [profileHubTab, setProfileHubTab] = useState<
+    'profile' | 'daily' | 'history' | 'giftcode' | null
+  >(null);
+  const [showAdmin, setShowAdmin] = useState(false);
+  const [announcement, setAnnouncement] = useState<SystemAnnouncement | null>(null);
   const [activeRoomCode, setActiveRoomCode] = useState<string | null>(null);
   const [authModalTab, setAuthModalTab] = useState<'login' | 'register' | null>(null);
   const scoreSubmittedRef = useRef(false);
@@ -147,9 +165,14 @@ export function App() {
   const dismissOnboarding = useSettingsStore((s) => s.dismissOnboarding);
   const recordCampaignWin = useSettingsStore((s) => s.recordCampaignWin);
   const recordEndlessWave = useSettingsStore((s) => s.recordEndlessWave);
+  const recordMatchHistory = useSettingsStore((s) => s.recordMatchHistory);
   const incrementQuizCorrect = useSettingsStore((s) => s.incrementQuizCorrect);
+  const profilesByUserId = useSettingsStore((s) => s.profilesByUserId);
   const authUser = useAuthStore((s) => s.user);
   const activeUserId = authUser?.id ?? 'guest';
+  const activeTechBonuses = computeTechBonuses(
+    profilesByUserId[activeUserId]?.techLevels
+  );
 
   const stateRef = useRef<GameState>(createInitialGameState('campaign'));
   const fpsBadgeRef = useRef<HTMLSpanElement | null>(null);
@@ -173,6 +196,16 @@ export function App() {
         recordEndlessWave(activeUserId, state.waveIndex + 1);
       }
       const matchScore = computeMatchScore(state);
+      recordMatchHistory(activeUserId, {
+        mapId: state.mapId,
+        mode: state.mode,
+        victory: state.phase === 'VICTORY',
+        score: matchScore,
+        stars,
+        waveReached: state.waveIndex + 1,
+        kills: state.stats.totalKills,
+        quizzesCorrect: state.stats.quizzesCorrectThisMatch,
+      });
       void submitMatchScore({
         userId: activeUserId,
         username: authUser?.username ?? 'guest',
@@ -191,7 +224,16 @@ export function App() {
     authUser,
     recordCampaignWin,
     recordEndlessWave,
+    recordMatchHistory,
   ]);
+
+  const reloadAnnouncement = useCallback(() => {
+    void fetchActiveAnnouncement().then((ann) => setAnnouncement(ann));
+  }, []);
+
+  useEffect(() => {
+    reloadAnnouncement();
+  }, [reloadAnnouncement]);
 
   // Sync audio volumes & mute state
   useEffect(() => {
@@ -286,7 +328,7 @@ export function App() {
     soundEngine.playClick();
     scoreSubmittedRef.current = false;
     setActiveRoomCode(null);
-    startNewGame(stateRef.current, mode, selectedMapId);
+    startNewGame(stateRef.current, mode, selectedMapId, activeTechBonuses);
     stateRef.current.academicMode = academicMode;
     setScreen('game');
     syncHud();
@@ -303,7 +345,7 @@ export function App() {
     setActiveRoomCode(roomCode);
     setSelectedMapId(mapId);
     setShowOnlineRoom(false);
-    startNewGame(stateRef.current, mode, mapId);
+    startNewGame(stateRef.current, mode, mapId, activeTechBonuses);
     stateRef.current.academicMode = academicMode;
     setScreen('game');
     syncHud();
@@ -362,9 +404,20 @@ export function App() {
 
   const handleRestartCurrent = () => {
     scoreSubmittedRef.current = false;
-    startNewGame(stateRef.current, stateRef.current.mode, stateRef.current.mapId);
+    startNewGame(
+      stateRef.current,
+      stateRef.current.mode,
+      stateRef.current.mapId,
+      activeTechBonuses
+    );
     stateRef.current.academicMode = academicMode;
     syncHud();
+  };
+
+  const handleRepairFortress = () => {
+    if (repairFortress(stateRef.current)) {
+      syncHud();
+    }
   };
 
   const handleStartWave = () => {
@@ -422,8 +475,8 @@ export function App() {
     syncHud();
   };
 
-  const handleQuizComplete = (isCorrect: boolean) => {
-    claimQuizReward(stateRef.current, isCorrect);
+  const handleQuizComplete = (isCorrect: boolean, rewardAtp: number) => {
+    claimQuizReward(stateRef.current, isCorrect, rewardAtp);
     soundEngine.playQuizResult(isCorrect);
     if (isCorrect) {
       incrementQuizCorrect(activeUserId);
@@ -437,6 +490,9 @@ export function App() {
     showQuiz ||
     showLeaderboard ||
     showOnlineRoom ||
+    showTechTree ||
+    profileHubTab !== null ||
+    showAdmin ||
     authModalTab !== null ||
     hud.phase === 'WAVE_SUMMARY' ||
     hud.phase === 'VICTORY' ||
@@ -447,6 +503,7 @@ export function App() {
       {screen === 'landing' && (
         <LandingPage
           soundMuted={soundMuted}
+          announcement={announcement}
           onToggleSound={() => {
             const nextMuted = !soundMuted;
             setSoundMuted(nextMuted);
@@ -457,6 +514,8 @@ export function App() {
           onEnterPortal={() => setScreen('modes')}
           onOpenCompendium={() => setShowCompendium(true)}
           onOpenLeaderboard={() => setShowLeaderboard(true)}
+          onOpenProfileHub={(tab = 'profile') => setProfileHubTab(tab)}
+          onOpenAdmin={() => setShowAdmin(true)}
           onOpenAuth={(tab) => setAuthModalTab(tab)}
         />
       )}
@@ -469,6 +528,9 @@ export function App() {
           onOpenSettings={() => setShowSettings(true)}
           onOpenLeaderboard={() => setShowLeaderboard(true)}
           onOpenOnlineRoom={() => setShowOnlineRoom(true)}
+          onOpenTechTree={() => setShowTechTree(true)}
+          onOpenProfileHub={(tab = 'profile') => setProfileHubTab(tab)}
+          onOpenAdmin={() => setShowAdmin(true)}
           onOpenAuth={(tab) => setAuthModalTab(tab)}
         />
       )}
@@ -657,6 +719,9 @@ export function App() {
               phase={hud.phase}
               waveIndex={hud.waveIndex}
               atp={hud.atp}
+              hp={hud.hp}
+              maxHp={hud.maxHp}
+              repairCost={hud.repairCost}
               academicMode={academicMode}
               placingTowerType={hud.placingTowerType}
               selectedTower={hud.selectedTower}
@@ -666,6 +731,7 @@ export function App() {
               onChangeCurvature={handleChangeCurvature}
               onUpgradeTower={handleUpgradeTower}
               onSellTower={handleSellTower}
+              onRepairFortress={handleRepairFortress}
             />
           </main>
 
@@ -728,6 +794,24 @@ export function App() {
         <OnlineRoomModal
           onStartRoomMatch={handleLaunchOnlineRoom}
           onClose={() => setShowOnlineRoom(false)}
+        />
+      )}
+
+      {showTechTree && (
+        <TechTreeModal onClose={() => setShowTechTree(false)} />
+      )}
+
+      {profileHubTab !== null && (
+        <ProfileHubModal
+          initialTab={profileHubTab}
+          onClose={() => setProfileHubTab(null)}
+        />
+      )}
+
+      {showAdmin && (
+        <AdminDashboardModal
+          onAnnouncementChanged={reloadAnnouncement}
+          onClose={() => setShowAdmin(false)}
         />
       )}
 

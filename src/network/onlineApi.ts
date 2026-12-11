@@ -338,3 +338,295 @@ export async function fetchOnlineRoom(
   }
   return found;
 }
+
+
+// ================= ANNOUNCEMENTS, GIFTCODES & ADMIN CMS =================
+
+export interface SystemAnnouncement {
+  id: number;
+  title: string;
+  message: string;
+  createdAt: number;
+}
+
+export interface GiftcodeRedeemResult {
+  ok: boolean;
+  code?: string;
+  rewardStars?: number;
+  description?: string;
+  error?: string;
+}
+
+export interface AdminOverviewData {
+  source: 'online' | 'local';
+  stats: {
+    totalPlayers: number;
+    avgScore: number;
+    topScore: number;
+    totalQuizzes: number;
+    activeRooms: number;
+  };
+  leaderboard: Array<LeaderboardEntry & { updatedAt?: number }>;
+  rooms: Array<{
+    code: string;
+    hostName: string;
+    mapId: string;
+    mode: string;
+    playersCount: number;
+    createdAt: number;
+  }>;
+  giftcodes: Array<{
+    code: string;
+    rewardStars: number;
+    description: string;
+    maxUses: number;
+    usedCount: number;
+    active: boolean;
+  }>;
+  announcement: SystemAnnouncement | null;
+}
+
+const LOCAL_ANNOUNCEMENT_KEY = 'wave_defense_announcement_v1';
+const LOCAL_GIFTCODES_KEY = 'wave_defense_giftcodes_v1';
+
+const BUILTIN_GIFTCODES: Record<string, { rewardStars: number; description: string }> = {
+  STEM2026: {
+    rewardStars: 2,
+    description: 'Quà chào mừng Chỉ huy Thành Trì Tri Thức (+2★ Công nghệ)',
+  },
+  TCYTO: {
+    rewardStars: 1,
+    description: 'Tiếp viện từ Đại Tướng T-Cyto (+1★ Công nghệ)',
+  },
+  OXY3D: {
+    rewardStars: 1,
+    description: 'Phần thưởng Chuyên gia Tọa độ Oxy (+1★ Công nghệ)',
+  },
+};
+
+export async function fetchActiveAnnouncement(): Promise<SystemAnnouncement | null> {
+  try {
+    const res = await fetch('/api/announcement', {
+      headers: { Accept: 'application/json' },
+    });
+    if (res.ok && (res.headers.get('content-type') ?? '').includes('application/json')) {
+      const data = (await res.json()) as { announcement?: SystemAnnouncement | null };
+      return data.announcement ?? null;
+    }
+  } catch {
+    // Fallback local
+  }
+  try {
+    const raw = window.localStorage.getItem(LOCAL_ANNOUNCEMENT_KEY);
+    return raw ? (JSON.parse(raw) as SystemAnnouncement) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function redeemGiftcodeApi(rawCode: string): Promise<GiftcodeRedeemResult> {
+  const code = rawCode.trim().toUpperCase();
+  if (!code) return { ok: false, error: 'Vui lòng nhập mã Giftcode.' };
+
+  try {
+    const res = await fetch('/api/giftcodes/redeem', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ code }),
+    });
+    if ((res.headers.get('content-type') ?? '').includes('application/json')) {
+      return (await res.json()) as GiftcodeRedeemResult;
+    }
+  } catch {
+    // Fallback local
+  }
+
+  // Local / offline fallback
+  try {
+    const raw = window.localStorage.getItem(LOCAL_GIFTCODES_KEY);
+    const custom = raw
+      ? (JSON.parse(raw) as Record<string, { rewardStars: number; description: string }>)
+      : {};
+    const hit = custom[code] ?? BUILTIN_GIFTCODES[code];
+    if (hit) {
+      return {
+        ok: true,
+        code,
+        rewardStars: hit.rewardStars,
+        description: hit.description,
+      };
+    }
+  } catch {
+    // ignore
+  }
+  return { ok: false, error: 'Mã Giftcode không tồn tại hoặc đã hết hạn.' };
+}
+
+export async function fetchAdminOverview(
+  adminKey: string
+): Promise<{ ok: true; data: AdminOverviewData } | { ok: false; error: string }> {
+  try {
+    const res = await fetch('/api/admin/overview', {
+      headers: {
+        Accept: 'application/json',
+        'x-admin-key': adminKey.trim(),
+      },
+    });
+    if (res.status === 401) {
+      return { ok: false, error: 'Sai mã khóa Quản trị viên (Admin Key).' };
+    }
+    if (res.ok && (res.headers.get('content-type') ?? '').includes('application/json')) {
+      const data = (await res.json()) as Omit<AdminOverviewData, 'source'>;
+      return { ok: true, data: { ...data, source: 'online' } };
+    }
+  } catch {
+    // Fallback local preview for localhost
+  }
+
+  if (adminKey.trim() !== 'STEMADMIN2026') {
+    return { ok: false, error: 'Sai mã khóa Quản trị viên (gợi ý mặc định: STEMADMIN2026).' };
+  }
+
+  const locals = loadLocalEntries()
+    .sort((a, b) => b.score - a.score)
+    .map((e, i) => ({ ...e, rank: i + 1 }));
+  const localRooms = Object.values(loadLocalRooms()).map((r) => ({
+    code: r.code,
+    hostName: r.hostName,
+    mapId: r.mapId,
+    mode: r.mode,
+    playersCount: r.players.length,
+    createdAt: Date.now(),
+  }));
+  const ann = await fetchActiveAnnouncement();
+
+  return {
+    ok: true,
+    data: {
+      source: 'local',
+      stats: {
+        totalPlayers: locals.length,
+        avgScore:
+          locals.length > 0
+            ? Math.round(locals.reduce((s, r) => s + r.score, 0) / locals.length)
+            : 0,
+        topScore: locals[0]?.score ?? 0,
+        totalQuizzes: locals.reduce((s, r) => s + r.quizzesCorrect, 0),
+        activeRooms: localRooms.length,
+      },
+      leaderboard: locals,
+      rooms: localRooms,
+      giftcodes: Object.entries(BUILTIN_GIFTCODES).map(([code, v]) => ({
+        code,
+        rewardStars: v.rewardStars,
+        description: v.description,
+        maxUses: 1000,
+        usedCount: 0,
+        active: true,
+      })),
+      announcement: ann,
+    },
+  };
+}
+
+export async function adminDeleteLeaderboardEntry(
+  adminKey: string,
+  userId: string
+): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/admin/leaderboard/${encodeURIComponent(userId)}`, {
+      method: 'DELETE',
+      headers: { 'x-admin-key': adminKey.trim() },
+    });
+    if (res.ok) return true;
+  } catch {
+    // local fallback
+  }
+  const next = loadLocalEntries().filter((e) => e.userId !== userId);
+  saveLocalEntries(next);
+  return true;
+}
+
+export async function adminDeleteRoom(adminKey: string, code: string): Promise<boolean> {
+  try {
+    const res = await fetch(`/api/admin/rooms/${encodeURIComponent(code)}`, {
+      method: 'DELETE',
+      headers: { 'x-admin-key': adminKey.trim() },
+    });
+    if (res.ok) return true;
+  } catch {
+    // local fallback
+  }
+  const rooms = loadLocalRooms();
+  delete rooms[code.toUpperCase()];
+  saveLocalRooms(rooms);
+  return true;
+}
+
+export async function adminSaveAnnouncement(
+  adminKey: string,
+  payload: { title?: string; message?: string; clear?: boolean }
+): Promise<boolean> {
+  try {
+    const res = await fetch('/api/admin/announcement', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-admin-key': adminKey.trim(),
+      },
+      body: JSON.stringify(payload),
+    });
+    if (res.ok) return true;
+  } catch {
+    // local fallback
+  }
+  if (payload.clear) {
+    window.localStorage.removeItem(LOCAL_ANNOUNCEMENT_KEY);
+  } else if (payload.title && payload.message) {
+    window.localStorage.setItem(
+      LOCAL_ANNOUNCEMENT_KEY,
+      JSON.stringify({
+        id: Date.now(),
+        title: payload.title,
+        message: payload.message,
+        createdAt: Date.now(),
+      })
+    );
+  }
+  return true;
+}
+
+export async function adminCreateGiftcode(
+  adminKey: string,
+  payload: { code: string; rewardStars: number; description: string; maxUses: number }
+): Promise<{ ok: boolean; error?: string }> {
+  try {
+    const res = await fetch('/api/admin/giftcodes', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-admin-key': adminKey.trim(),
+      },
+      body: JSON.stringify(payload),
+    });
+    if ((res.headers.get('content-type') ?? '').includes('application/json')) {
+      return (await res.json()) as { ok: boolean; error?: string };
+    }
+  } catch {
+    // local fallback
+  }
+  try {
+    const raw = window.localStorage.getItem(LOCAL_GIFTCODES_KEY);
+    const custom = raw
+      ? (JSON.parse(raw) as Record<string, { rewardStars: number; description: string }>)
+      : {};
+    custom[payload.code.trim().toUpperCase()] = {
+      rewardStars: payload.rewardStars,
+      description: payload.description,
+    };
+    window.localStorage.setItem(LOCAL_GIFTCODES_KEY, JSON.stringify(custom));
+    return { ok: true };
+  } catch {
+    return { ok: false, error: 'Không thể lưu Giftcode.' };
+  }
+}

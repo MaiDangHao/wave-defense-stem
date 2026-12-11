@@ -143,6 +143,47 @@ export function EndGameModal({
           </div>
         </div>
 
+        {/* Detailed Battle Report: Damage Contribution by Unit */}
+        {stats.totalDamageDealt > 0 && (
+          <div className="battle-report-box">
+            <div className="panel-title-row" style={{ marginBottom: 8 }}>
+              <span className="k-tag" style={{ marginBottom: 0 }}>
+                📊 BÁO CÁO CHIẾN ĐẤU · TỔNG SÁT THƯƠNG: {stats.totalDamageDealt.toLocaleString()}
+              </span>
+            </div>
+            <div className="damage-bars-list">
+              {(
+                [
+                  { key: 'macrophage', label: 'Đại thực bào (Hình tròn)', color: '#22c55e' },
+                  { key: 'bcell', label: 'Tế bào B (Parabol)', color: '#38bdf8' },
+                  { key: 'tcell', label: 'Tế bào T (Hình quạt)', color: '#f59e0b' },
+                  { key: 'hero', label: 'Hero Đại Tướng T-Cyto', color: '#f43f5e' },
+                  { key: 'spells', label: 'Kỹ năng [1] & [2]', color: '#a855f7' },
+                ] as const
+              ).map((item) => {
+                const dmg = stats.damageBySource?.[item.key] ?? 0;
+                const pct = Math.round((dmg / Math.max(1, stats.totalDamageDealt)) * 100);
+                return (
+                  <div key={item.key} className="damage-bar-row">
+                    <div className="damage-bar-head">
+                      <span>{item.label}</span>
+                      <strong>
+                        {dmg.toLocaleString()} ({pct}%)
+                      </strong>
+                    </div>
+                    <div className="memory-bar-bg">
+                      <div
+                        className="memory-bar-fill"
+                        style={{ width: `${pct}%`, backgroundColor: item.color }}
+                      />
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
         <div className="end-actions-row" style={{ gridTemplateColumns: '1fr 1fr 1fr' }}>
           <button
             type="button"

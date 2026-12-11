@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { MAP_LIST, type MapId } from '../data/map';
+import { getBonusQuizStars, getSpentStars } from '../data/techTree';
 import type { GameMode } from '../game/types';
 import { CAMPAIGN_MAP_PATH, LOGO_PATH } from '../scene/spriteTextures';
 import { useAuthStore } from '../store/authStore';
@@ -15,6 +16,9 @@ interface ModeMenuProps {
   onOpenSettings: () => void;
   onOpenLeaderboard: () => void;
   onOpenOnlineRoom: () => void;
+  onOpenTechTree: () => void;
+  onOpenProfileHub: (tab?: 'profile' | 'daily' | 'history' | 'giftcode') => void;
+  onOpenAdmin: () => void;
   onOpenAuth: (tab: 'login' | 'register') => void;
 }
 
@@ -32,6 +36,9 @@ export function ModeMenu({
   onOpenSettings,
   onOpenLeaderboard,
   onOpenOnlineRoom,
+  onOpenTechTree,
+  onOpenProfileHub,
+  onOpenAdmin,
   onOpenAuth,
 }: ModeMenuProps) {
   const user = useAuthStore((s) => s.user);
@@ -47,10 +54,15 @@ export function ModeMenu({
     [profilesByUserId, userId]
   );
 
-  const totalStars = Object.values(progress.starsByMap).reduce(
+  const mapStars = Object.values(progress.starsByMap).reduce(
     (sum, s) => sum + s,
     0
   );
+  const totalStars =
+    mapStars +
+    getBonusQuizStars(progress.totalQuizzesCorrect) +
+    (progress.bonusGiftStars ?? 0);
+  const availableStars = Math.max(0, totalStars - getSpentStars(progress.techLevels));
 
   return (
     <div className="mode-menu-page">
@@ -84,9 +96,9 @@ export function ModeMenu({
 
         <div className="mode-profile-bar">
           <div className="stat-pill">
-            <span className="stat-label">Tổng Sao</span>
+            <span className="stat-label">Sao (Dư / Tổng)</span>
             <span className="stat-value" style={{ color: '#facc15' }}>
-              ★ {totalStars} / 9
+              ★ {availableStars} / {totalStars}
             </span>
           </div>
           <div className="stat-pill">
@@ -126,6 +138,22 @@ export function ModeMenu({
 
           <button
             type="button"
+            className="btn btn-quiz"
+            onClick={onOpenTechTree}
+            title="Dùng Sao để nâng cấp vĩnh viễn Công nghệ Miễn dịch & Toán Oxy"
+          >
+            🌳 Cây Công Nghệ {availableStars > 0 ? `(${availableStars}★)` : ''}
+          </button>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={() => onOpenProfileHub('daily')}
+            title="Hồ sơ Chỉ huy, Nhiệm vụ Hàng ngày, Lịch sử trận đấu & Giftcode"
+          >
+            👤 Hồ sơ &amp; NV Ngày
+          </button>
+          <button
+            type="button"
             className="btn btn-primary"
             onClick={onOpenOnlineRoom}
           >
@@ -151,6 +179,14 @@ export function ModeMenu({
             onClick={onOpenSettings}
           >
             ⚙ Cài đặt
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost"
+            onClick={onOpenAdmin}
+            title="Trang Quản trị / Giáo viên (Admin CMS)"
+          >
+            🛡️ Admin
           </button>
         </div>
       </header>
