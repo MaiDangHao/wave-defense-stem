@@ -1,0 +1,37 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <defs>
+    <radialGradient id="bossGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#f43f5e" stop-opacity="0.7" />
+      <stop offset="65%" stop-color="#9f1239" stop-opacity="0.24" />
+      <stop offset="100%" stop-color="#881337" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="bossShell" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fda4af" />
+      <stop offset="45%" stop-color="#e11d48" />
+      <stop offset="100%" stop-color="#4c0519" />
+    </linearGradient>
+    <filter id="neonBoss" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="3.2" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <circle cx="80" cy="80" r="74" fill="url(#bossGlow)" />
+  <circle cx="80" cy="80" r="64" fill="none" stroke="#facc15" stroke-width="3" stroke-dasharray="14 8" />
+
+  <!-- Boss armored crown spikes -->
+  <polygon
+    points="80,10 96,34 126,26 122,56 148,74 124,94 132,124 102,122 80,148 58,122 28,124 36,94 12,74 38,56 34,26 64,34"
+    fill="url(#bossShell)"
+    stroke="#fde047"
+    stroke-width="3.2"
+    filter="url(#neonBoss)"
+  />
+
+  <circle cx="80" cy="80" r="34" fill="#4c0519" stroke="#fda4af" stroke-width="2.5" />
+  <polygon points="80,54 102,80 80,106 58,80" fill="#facc15" filter="url(#neonBoss)" />
+  <circle cx="80" cy="80" r="10" fill="#ffffff" />
+</svg>

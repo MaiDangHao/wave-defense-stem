@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">
+  <defs>
+    <radialGradient id="bacGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#fb7185" stop-opacity="0.55" />
+      <stop offset="70%" stop-color="#e11d48" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#e11d48" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="bacBody" x1="15%" y1="15%" x2="85%" y2="85%">
+      <stop offset="0%" stop-color="#fda4af" />
+      <stop offset="45%" stop-color="#f43f5e" />
+      <stop offset="100%" stop-color="#9f1239" />
+    </linearGradient>
+    <filter id="neonRed" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="2.5" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Outer neon aura -->
+  <circle cx="64" cy="64" r="56" fill="url(#bacGlow)" />
+
+  <!-- Flagella tails -->
+  <g fill="none" stroke="#fda4af" stroke-width="3" stroke-linecap="round" opacity="0.88" filter="url(#neonRed)">
+    <path d="M22 60 C12 52, 10 42, 16 34" />
+    <path d="M20 66 C8 68, 6 78, 13 88" />
+    <path d="M25 73 C17 82, 19 92, 27 98" />
+  </g>
+
+  <!-- Cilia spikes around capsule -->
+  <g stroke="#fecdd3" stroke-width="2.4" stroke-linecap="round" opacity="0.85">
+    <line x1="42" y1="36" x2="39" y2="27" />
+    <line x1="60" y1="33" x2="60" y2="24" />
+    <line x1="78" y1="34" x2="81" y2="25" />
+    <line x1="94" y1="42" x2="101" y2="36" />
+    <line x1="44" y1="92" x2="41" y2="101" />
+    <line x1="64" y1="95" x2="64" y2="104" />
+    <line x1="84" y1="93" x2="88" y2="102" />
+    <line x1="98" y1="84" x2="106" y2="90" />
+  </g>
+
+  <!-- Main capsule membrane -->
+  <rect x="22" y="36" width="84" height="56" rx="28" fill="url(#bacBody)" stroke="#fecdd3" stroke-width="3.5" filter="url(#neonRed)" />
+
+  <!-- Inner cytoplasm membrane -->
+  <rect x="30" y="44" width="68" height="40" rx="20" fill="#4c0519" fill-opacity="0.55" stroke="#fb7185" stroke-width="1.6" stroke-dasharray="5 3" />
+
+  <!-- Nucleoid DNA loop -->
+  <path d="M44 64 C48 52, 58 52, 62 64 C66 76, 76 76, 82 64 C86 56, 80 51, 73 56" fill="none" stroke="#ffe4e6" stroke-width="3.2" stroke-linecap="round" />
+
+  <!-- Ribosome glowing dots -->
+  <circle cx="43" cy="54" r="2.6" fill="#fde047" />
+  <circle cx="87" cy="72" r="2.4" fill="#fde047" />
+  <circle cx="56" cy="75" r="2.2" fill="#fda4af" />
+</svg>

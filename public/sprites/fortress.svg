@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" width="160" height="160">
+  <defs>
+    <radialGradient id="fortGlow" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.65" />
+      <stop offset="65%" stop-color="#0284c7" stop-opacity="0.2" />
+      <stop offset="100%" stop-color="#0369a1" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="fortWall" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#38bdf8" />
+      <stop offset="50%" stop-color="#0369a1" />
+      <stop offset="100%" stop-color="#0c4a6e" />
+    </linearGradient>
+    <linearGradient id="fortCrystal" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#f0f9ff" />
+      <stop offset="45%" stop-color="#38bdf8" />
+      <stop offset="100%" stop-color="#0284c7" />
+    </linearGradient>
+    <filter id="neonCyan" x="-25%" y="-25%" width="150%" height="150%">
+      <feGaussianBlur stdDeviation="3" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- Outer shield aura -->
+  <circle cx="80" cy="80" r="74" fill="url(#fortGlow)" />
+
+  <!-- Outer rotating tech ring -->
+  <circle cx="80" cy="80" r="64" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-dasharray="18 8 6 8" opacity="0.85" />
+
+  <!-- Outer hexagonal citadel bastion -->
+  <polygon points="80,14 137,47 137,113 80,146 23,113 23,47" fill="url(#fortWall)" stroke="#bae6fd" stroke-width="3.5" filter="url(#neonCyan)" />
+
+  <!-- Inner armored deck -->
+  <polygon points="80,28 125,54 125,106 80,132 35,106 35,54" fill="#082f49" stroke="#38bdf8" stroke-width="2" />
+
+  <!-- 6 Corner energy pylons -->
+  <g fill="#7dd3fc">
+    <circle cx="80" cy="28" r="4.5" />
+    <circle cx="125" cy="54" r="4.5" />
+    <circle cx="125" cy="106" r="4.5" />
+    <circle cx="80" cy="132" r="4.5" />
+    <circle cx="35" cy="106" r="4.5" />
+    <circle cx="35" cy="54" r="4.5" />
+  </g>
+
+  <!-- Inner energy circuits -->
+  <g stroke="#38bdf8" stroke-width="2" opacity="0.7">
+    <line x1="80" y1="28" x2="80" y2="52" />
+    <line x1="80" y1="132" x2="80" y2="108" />
+    <line x1="35" y1="54" x2="58" y2="67" />
+    <line x1="125" y1="54" x2="102" y2="67" />
+    <line x1="35" y1="106" x2="58" y2="93" />
+    <line x1="125" y1="106" x2="102" y2="93" />
+  </g>
+
+  <!-- Central Knowledge Core Crystal -->
+  <polygon points="80,44 106,80 80,116 54,80" fill="url(#fortCrystal)" stroke="#ffffff" stroke-width="2.5" filter="url(#neonCyan)" />
+  <polygon points="80,58 94,80 80,102 66,80" fill="#ffffff" fill-opacity="0.75" />
+</svg>
