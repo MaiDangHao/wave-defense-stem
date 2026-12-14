@@ -314,6 +314,7 @@ export function createInitialGameState(
     hoverWorldPos: null,
     placementValid: false,
     lastWaveSummaryNumber: null,
+    pendingBossQuizEnemyId: null,
     soundEvents: [],
     techBonuses: { ...techBonuses },
   };
@@ -364,6 +365,76 @@ export function claimQuizReward(
   state.atp += rewardAmount;
   state.stats.quizzesCorrectThisMatch += 1;
   return rewardAmount;
+}
+
+export function resolveBossQuiz(
+  state: GameState,
+  isCorrect: boolean
+): { bossDefeated: boolean } {
+  const targetId = state.pendingBossQuizEnemyId;
+  state.pendingBossQuizEnemyId = null;
+  state.paused = false;
+
+  const boss =
+    (targetId ? state.enemies.find((e) => e.id === targetId) : undefined) ??
+    state.enemies.find((e) => e.type === 'boss');
+
+  if (!boss) {
+    return { bossDefeated: false };
+  }
+
+  if (isCorrect) {
+    const lethalDmg = Math.max(1, Math.round(boss.hp));
+    boss.hp = 0;
+    state.stats.totalDamageDealt += lethalDmg;
+    state.stats.damageBySource.spells += lethalDmg;
+    state.stats.quizzesCorrectThisMatch += 1;
+    state.shockwaves.push({
+      id: nextId('sw'),
+      pos: { ...boss.pos },
+      radius: 0.3,
+      maxRadius: 3.4,
+      color: '#fde047',
+      life: 0.65,
+      maxLife: 0.65,
+    });
+    spawnBurst(state, boss.pos, '#38bdf8', 28);
+    spawnBurst(state, boss.pos, '#fde047', 20);
+    state.floatingTexts.push({
+      pos: { x: boss.pos.x, y: boss.pos.y + 0.7 },
+      text: '⚡ TRI THỨC TIÊU DIỆT BOSS!',
+      color: '#fde047',
+      life: 1.8,
+      maxLife: 1.8,
+    });
+    handleEnemyDeath(state, boss, null);
+    return { bossDefeated: true };
+  }
+
+  // Wrong answer or skipped: Boss mutates, heals to FULL HP & powers up!
+  boss.maxHp = Math.round(boss.maxHp * 1.35);
+  boss.hp = boss.maxHp;
+  boss.speed = Number((boss.speed * 1.2).toFixed(2));
+  boss.fortressDamage += 2;
+  state.shockwaves.push({
+    id: nextId('sw'),
+    pos: { ...boss.pos },
+    radius: 0.3,
+    maxRadius: 3.0,
+    color: '#ef4444',
+    life: 0.65,
+    maxLife: 0.65,
+  });
+  spawnBurst(state, boss.pos, '#ef4444', 24);
+  state.soundEvents.push({ type: 'fortress_hit' });
+  state.floatingTexts.push({
+    pos: { x: boss.pos.x, y: boss.pos.y + 0.7 },
+    text: '🔥 BOSS ĐỘT BIẾN! +35% HP & FULL MÁU!',
+    color: '#fb7185',
+    life: 2.0,
+    maxLife: 2.0,
+  });
+  return { bossDefeated: false };
 }
 
 function advanceMission(state: GameState, amount = 1): void {
@@ -837,8 +908,9 @@ function spawnEnemy(
   const maxHp = Math.round(def.maxHp * waveScale * (isClone ? 0.45 : 1));
   const pos = samplePathPosition(startDistance, state.mapId);
 
+  const enemyId = nextId('en');
   state.enemies.push({
-    id: nextId('en'),
+    id: enemyId,
     type,
     pos,
     hp: maxHp,
@@ -856,6 +928,20 @@ function spawnEnemy(
     isClone,
     hitFlashTimer: 0,
   });
+
+  // Every time a Boss spawns, trigger a mandatory STEM Boss Quiz & pause the battlefield
+  if (type === 'boss') {
+    state.pendingBossQuizEnemyId = enemyId;
+    state.paused = true;
+    state.soundEvents.push({ type: 'wave_start' });
+    state.floatingTexts.push({
+      pos: { x: pos.x, y: pos.y + 0.8 },
+      text: '⚠ THỬ THÁCH BOSS STEM!',
+      color: '#fb7185',
+      life: 1.8,
+      maxLife: 1.8,
+    });
+  }
 }
 
 function updateHero(state: GameState, dt: number): void {

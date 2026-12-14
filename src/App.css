@@ -2535,3 +2535,574 @@
   background: rgba(15, 23, 42, 0.82);
   border: 1px solid rgba(148, 163, 184, 0.2);
 }
+
+
+/* ============================================================================
+   GAME-STUDIO UI OVERHAUL · ANIMATIONS · MOBILE LANDSCAPE & FULLSCREEN LOCK
+   ============================================================================ */
+
+body {
+  font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+  overscroll-behavior: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-shell {
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  overscroll-behavior: none;
+}
+
+.brand-title,
+.hero-title,
+.modal-title,
+.stat-value,
+.wave-announce-banner,
+.mode-poster h2,
+.section-head h2,
+.spell-btn,
+.btn-primary,
+.btn-quiz {
+  font-family: 'Chakra Petch', 'Be Vietnam Pro', sans-serif;
+  letter-spacing: 0.02em;
+}
+
+/* 3D Beveled Game Buttons with Tactile Press Physics */
+.btn {
+  position: relative;
+  overflow: hidden;
+  border-radius: 10px;
+  font-weight: 700;
+  box-shadow:
+    0 3px 0 rgba(2, 6, 23, 0.85),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: transform 0.1s cubic-bezier(0.34, 1.56, 0.64, 1),
+    box-shadow 0.1s ease,
+    filter 0.15s ease;
+  touch-action: manipulation;
+}
+
+.btn:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(2px) scale(0.97);
+  box-shadow:
+    0 1px 0 rgba(2, 6, 23, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #38bdf8 0%, #0284c7 60%, #0369a1 100%);
+  border: 1.5px solid #7dd3fc;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.65);
+  box-shadow:
+    0 4px 0 #075985,
+    0 0 16px rgba(56, 189, 248, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+.btn-primary:active:not(:disabled) {
+  box-shadow:
+    0 1px 0 #075985,
+    0 0 8px rgba(56, 189, 248, 0.35);
+}
+
+.btn-quiz {
+  background: linear-gradient(180deg, #c084fc 0%, #7c3aed 65%, #5b21b6 100%);
+  border: 1.5px solid #e9d5ff;
+  color: #ffffff;
+  text-shadow: 0 1px 2px rgba(2, 6, 23, 0.6);
+  box-shadow:
+    0 4px 0 #4c1d95,
+    0 0 14px rgba(168, 85, 247, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+.btn-upgrade {
+  background: linear-gradient(180deg, #4ade80 0%, #16a34a 65%, #15803d 100%);
+  border: 1.5px solid #bbf7d0;
+  color: #052e16;
+  box-shadow:
+    0 4px 0 #14532d,
+    inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+
+/* Glossy Shine Sweep on Hero Play CTA */
+.hero-cta-main::after,
+.game-cta-shine::after {
+  content: '';
+  position: absolute;
+  top: -20%;
+  left: -60%;
+  width: 40%;
+  height: 140%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.42),
+    transparent
+  );
+  transform: skewX(-22deg);
+  animation: ctaShineSweep 3.2s infinite ease-in-out;
+  pointer-events: none;
+}
+
+@keyframes ctaShineSweep {
+  0%, 55% {
+    left: -60%;
+  }
+  100% {
+    left: 140%;
+  }
+}
+
+/* Floating Animated Game Logo */
+.hero-logo-img {
+  animation: gameLogoFloat 3.6s ease-in-out infinite;
+}
+
+@keyframes gameLogoFloat {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+    filter: drop-shadow(0 10px 26px rgba(56, 189, 248, 0.45));
+  }
+  50% {
+    transform: translateY(-7px) scale(1.02);
+    filter: drop-shadow(0 18px 34px rgba(168, 85, 247, 0.55));
+  }
+}
+
+/* Armored Game HUD TopBar & Stat Pills */
+.top-bar {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.96) 0%, rgba(7, 12, 26, 0.96) 100%);
+  border-bottom: 2px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 6px 24px rgba(2, 6, 23, 0.65);
+}
+
+.stat-pill {
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.92), rgba(15, 23, 42, 0.95));
+  border: 1.5px solid rgba(148, 163, 184, 0.3);
+  border-radius: 10px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 3px 10px rgba(2, 6, 23, 0.45);
+}
+
+.stat-hp {
+  border-color: rgba(74, 222, 128, 0.45);
+}
+
+.stat-hp.stat-danger {
+  border-color: rgba(244, 63, 94, 0.85);
+  animation: statDangerPulse 0.85s ease-in-out infinite;
+}
+
+@keyframes statDangerPulse {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(244, 63, 94, 0.35);
+  }
+  50% {
+    box-shadow: 0 0 22px rgba(244, 63, 94, 0.85);
+  }
+}
+
+.stat-atp {
+  border-color: rgba(250, 204, 21, 0.5);
+}
+
+/* Game-Framed Tower Cards & Spell Dock */
+.panel-card {
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.92), rgba(9, 14, 29, 0.95));
+  border: 1.5px solid rgba(56, 189, 248, 0.25);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 6px 18px rgba(2, 6, 23, 0.5);
+}
+
+.tower-card {
+  border: 1.5px solid rgba(148, 163, 184, 0.28);
+  box-shadow:
+    0 3px 0 rgba(2, 6, 23, 0.75),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1),
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.tower-card:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: rgba(56, 189, 248, 0.75);
+}
+
+.tower-card:active:not(:disabled) {
+  transform: translateY(2px) scale(0.98);
+}
+
+.tower-card.is-active {
+  border-color: #38bdf8;
+  box-shadow:
+    0 0 18px rgba(56, 189, 248, 0.45),
+    inset 0 0 12px rgba(56, 189, 248, 0.2);
+}
+
+.spell-btn {
+  border-radius: 14px;
+  border: 2px solid rgba(56, 189, 248, 0.65);
+  background: linear-gradient(180deg, rgba(30, 41, 59, 0.96), rgba(15, 23, 42, 0.98));
+  box-shadow:
+    0 5px 0 rgba(2, 6, 23, 0.9),
+    0 0 18px rgba(56, 189, 248, 0.25),
+    inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.spell-btn:active:not(:disabled) {
+  transform: translateY(3px) scale(0.96);
+}
+
+/* Springy Arcade Modal Pop-In */
+.modal-card {
+  border: 2px solid rgba(56, 189, 248, 0.45);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.78),
+    0 0 32px rgba(56, 189, 248, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  animation: gameModalPop 0.26s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes gameModalPop {
+  0% {
+    opacity: 0;
+    transform: scale(0.88) translateY(16px);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Animated Wave Start Game Banner */
+.wave-announce-banner {
+  position: absolute;
+  top: 22%;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 40;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 12px 34px;
+  border-radius: 14px;
+  background: linear-gradient(
+    90deg,
+    rgba(2, 6, 23, 0.15) 0%,
+    rgba(14, 116, 144, 0.92) 20%,
+    rgba(30, 58, 138, 0.95) 50%,
+    rgba(14, 116, 144, 0.92) 80%,
+    rgba(2, 6, 23, 0.15) 100%
+  );
+  border-top: 2px solid #7dd3fc;
+  border-bottom: 2px solid #7dd3fc;
+  box-shadow: 0 0 40px rgba(56, 189, 248, 0.6);
+  animation: waveBannerFly 2.4s ease-in-out forwards;
+}
+
+.wave-announce-kicker {
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  color: #fde047;
+}
+
+.wave-announce-banner strong {
+  font-size: 24px;
+  color: #ffffff;
+  text-shadow: 0 2px 10px rgba(2, 6, 23, 0.85);
+}
+
+@keyframes waveBannerFly {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -18px) scale(0.8);
+  }
+  16% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.04);
+  }
+  26% {
+    transform: translate(-50%, 0) scale(1);
+  }
+  82% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -12px) scale(0.95);
+  }
+}
+
+/* Low-HP Dramatic Crimson Vignette */
+.low-hp-vignette {
+  position: absolute;
+  inset: 0;
+  z-index: 18;
+  pointer-events: none;
+  box-shadow: inset 0 0 75px rgba(225, 29, 72, 0.65);
+  animation: lowHpPulse 1.15s ease-in-out infinite;
+}
+
+@keyframes lowHpPulse {
+  0%, 100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 0.95;
+  }
+}
+
+/* Mandatory Mobile Portrait-to-Landscape Lock Overlay */
+.portrait-lock-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 2500;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 30%, #0f172a 0%, #020617 100%);
+  text-align: center;
+}
+
+.portrait-lock-card {
+  max-width: 360px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 26px 22px;
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 2px solid rgba(56, 189, 248, 0.55);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+}
+
+.portrait-lock-logo {
+  height: 76px;
+  width: auto;
+  object-fit: contain;
+}
+
+.portrait-lock-card h2 {
+  margin: 0;
+  font-family: 'Chakra Petch', sans-serif;
+  font-size: 20px;
+  color: #f8fafc;
+}
+
+.portrait-lock-card p {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.5;
+  color: #cbd5e1;
+}
+
+.phone-rotate-anim {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.phone-outline {
+  width: 36px;
+  height: 62px;
+  border-radius: 8px;
+  border: 3px solid #38bdf8;
+  background: rgba(14, 165, 233, 0.16);
+  padding: 4px;
+  animation: phoneRotate90 2.2s ease-in-out infinite;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.4);
+}
+
+.phone-screen-glow {
+  width: 100%;
+  height: 100%;
+  border-radius: 4px;
+  background: linear-gradient(135deg, rgba(56, 189, 248, 0.45), rgba(168, 85, 247, 0.45));
+}
+
+.rotate-arrow {
+  position: absolute;
+  right: 2px;
+  top: 2px;
+  font-size: 22px;
+  color: #fde047;
+  font-weight: 800;
+}
+
+@keyframes phoneRotate90 {
+  0%, 20% {
+    transform: rotate(0deg);
+  }
+  55%, 80% {
+    transform: rotate(-90deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+/* Enhanced Mobile Landscape Compact Game HUD */
+@media (max-height: 560px) and (orientation: landscape) {
+  .top-bar {
+    padding: 4px 10px;
+    min-height: 42px;
+  }
+
+  .brand-title,
+  .brand-sub {
+    display: none;
+  }
+
+  .brand-logo-img {
+    height: 28px;
+  }
+
+  .stat-pill {
+    padding: 2px 8px;
+  }
+
+  .stat-label {
+    font-size: 9px;
+  }
+
+  .stat-value {
+    font-size: 12.5px;
+  }
+
+  .game-layout {
+    grid-template-columns: 1fr 224px;
+  }
+
+  .sidebar {
+    padding: 6px;
+    gap: 6px;
+  }
+
+  .panel-card {
+    padding: 8px;
+  }
+
+  .spell-dock {
+    left: 10px;
+    bottom: 8px;
+    gap: 6px;
+  }
+
+  .spell-btn {
+    padding: 6px 10px;
+    font-size: 11.5px;
+  }
+
+  .stem-mission-card {
+    top: 8px;
+    left: 8px;
+    max-width: 240px;
+    padding: 6px 10px;
+  }
+
+  .stem-mission-goal {
+    display: none;
+  }
+
+  .wave-announce-banner strong {
+    font-size: 18px;
+  }
+}
+
+
+/* Mobile Landscape Fullscreen Entry Gate & Landing/ModeMenu Compact Polish */
+.portrait-lock-card-landscape {
+  max-width: 520px;
+  flex-direction: row;
+  text-align: left;
+  gap: 18px;
+  padding: 20px 24px;
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  .landing-nav {
+    padding: 8px 14px;
+    gap: 8px;
+  }
+
+  .landing-nav-actions {
+    gap: 6px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+
+  .landing-nav-actions .btn {
+    padding: 5px 9px;
+    font-size: 11.5px;
+  }
+
+  .hero-section {
+    padding: 16px 0 20px;
+  }
+
+  .hero-logo-img {
+    height: 82px;
+  }
+
+  .hero-title {
+    font-size: 24px;
+  }
+
+  .hero-subtitle {
+    font-size: 13px;
+  }
+
+  .mode-menu-header {
+    padding: 8px 14px;
+    gap: 8px;
+  }
+
+  .mode-profile-bar {
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .mode-profile-bar .btn {
+    padding: 5px 9px;
+    font-size: 11.5px;
+  }
+
+  .campaign-banner-img {
+    max-height: 120px;
+  }
+
+  .mode-cards-grid {
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    padding: 10px 14px 20px;
+  }
+
+  .mode-poster {
+    padding: 12px;
+  }
+
+  .mode-poster h2 {
+    font-size: 16px;
+  }
+}

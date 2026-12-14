@@ -3,6 +3,7 @@ import type { GameMode, GamePhase } from '../game/types';
 import { LOGO_PATH } from '../scene/spriteTextures';
 import { useAuthStore } from '../store/authStore';
 import type { GraphicsQuality } from '../store/settingsStore';
+import { toggleFullscreenLandscape } from '../utils/fullscreenLandscape';
 
 interface TopBarProps {
   mode: GameMode;
@@ -216,6 +217,14 @@ export function TopBar({
           title="Cài đặt Đồ họa & Sân đấu 3D"
         >
           ⚙
+        </button>
+        <button
+          type="button"
+          className="btn btn-ghost"
+          onClick={() => void toggleFullscreenLandscape()}
+          title="Toàn màn hình & Xoay ngang (Fullscreen)"
+        >
+          ⛶
         </button>
         <button
           type="button"

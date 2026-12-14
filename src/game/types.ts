@@ -291,6 +291,7 @@ export interface GameState {
   hoverWorldPos: Vec2 | null;
   placementValid: boolean;
   lastWaveSummaryNumber: number | null;
+  pendingBossQuizEnemyId: string | null;
   soundEvents: SoundEvent[];
   techBonuses: TechBonuses;
 }

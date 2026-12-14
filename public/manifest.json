@@ -1,0 +1,17 @@
+{
+  "name": "Wave Defense: Thành Trì Tri Thức 3D",
+  "short_name": "Thành Trì 3D",
+  "description": "Game chiến thuật thủ thành 3D STEM kết hợp Hệ Miễn Dịch & Tọa độ Oxy",
+  "start_url": "/",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#060b16",
+  "theme_color": "#060b16",
+  "icons": [
+    {
+      "src": "/sprites/logo.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

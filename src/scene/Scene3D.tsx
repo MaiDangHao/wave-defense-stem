@@ -537,6 +537,19 @@ function TowerMesh3D({
     ).map((p) => worldTo3D(p, 0.08));
   }, [tower.type, tower.pos, tower.aimAngleDeg, tower.curvature, stats.range]);
 
+  const towerSpriteRef = useRef<THREE.Sprite>(null);
+
+  useFrame(({ clock }) => {
+    if (!towerSpriteRef.current) return;
+    const t = clock.getElapsedTime();
+    const breath = 1 + Math.sin(t * 3.2 + tower.pos.x) * 0.03;
+    const recoil = tower.pulseTimer > 0 ? tower.pulseTimer / 0.2 : 0;
+    const sx = spriteHeight * aspect * (1 - recoil * 0.14) * breath;
+    const sy = spriteHeight * (1 + recoil * 0.24) * (2 - breath);
+    towerSpriteRef.current.scale.set(sx, sy, 1);
+    towerSpriteRef.current.position.y = spriteHeight * 0.52 + recoil * 0.14;
+  });
+
   // Build T-Cell sector shape
   const sectorGeo = useMemo(() => {
     if (tower.type !== 'tcell') return null;
@@ -649,8 +662,9 @@ function TowerMesh3D({
           </group>
         )}
 
-        {/* Crisp Immune Cell PNG Sprite */}
+        {/* Crisp Immune Cell PNG Sprite with breathing + fire recoil */}
         <sprite
+          ref={towerSpriteRef}
           position={[0, spriteHeight * 0.52, 0]}
           scale={[spriteHeight * aspect, spriteHeight, 1]}
         >
@@ -764,8 +778,7 @@ function HeroMesh3D({
   const idleTex = useMemo(() => getThreeSpriteTexture('hero_idle'), []);
   const moveTex = useMemo(() => getThreeSpriteTexture('hero_move'), []);
   const skillTex = useMemo(() => getThreeSpriteTexture('hero_skill'), []);
-
-  if (hero.respawnTimer > 0) return null;
+  const heroSpriteRef = useRef<THREE.Sprite>(null);
 
   const tex =
     hero.pose === 'move'
@@ -779,7 +792,36 @@ function HeroMesh3D({
       : hero.pose === 'skill'
         ? SPRITE_ASPECT.hero_skill
         : SPRITE_ASPECT.hero_idle;
-  const spriteH = hero.pose === 'skill' ? 1.55 : 1.5;
+  const spriteH = hero.pose === 'skill' ? 1.58 : 1.5;
+
+  useFrame(({ clock }) => {
+    if (!heroSpriteRef.current) return;
+    const t = clock.getElapsedTime();
+    if (hero.pose === 'move') {
+      const hop = Math.abs(Math.sin(t * 11));
+      heroSpriteRef.current.position.y = spriteH * 0.52 + hop * 0.22;
+      heroSpriteRef.current.scale.set(
+        spriteH * aspect * (1 + (1 - hop) * 0.1),
+        spriteH * (0.94 + hop * 0.12),
+        1
+      );
+    } else if (hero.pose === 'skill') {
+      const burst = 1.14 + Math.sin(t * 24) * 0.08;
+      heroSpriteRef.current.position.y = spriteH * 0.56 + 0.12;
+      heroSpriteRef.current.scale.set(spriteH * aspect * burst, spriteH * burst, 1);
+    } else {
+      const breath = 1 + Math.sin(t * 3.6) * 0.035;
+      heroSpriteRef.current.position.y = spriteH * 0.52;
+      heroSpriteRef.current.scale.set(
+        spriteH * aspect * (2 - breath),
+        spriteH * breath,
+        1
+      );
+    }
+  });
+
+  if (hero.respawnTimer > 0) return null;
+
   const hpRatio = Math.max(0, hero.hp / hero.maxHp);
   const pos3D = worldTo3D(hero.pos, 0);
 
@@ -815,6 +857,7 @@ function HeroMesh3D({
       )}
 
       <sprite
+        ref={heroSpriteRef}
         position={[0, spriteH * 0.52, 0]}
         scale={[spriteH * aspect, spriteH, 1]}
       >
@@ -939,13 +982,35 @@ function EnemyMesh3D({
   useFrame(({ clock }) => {
     if (!spriteRef.current) return;
     const t = clock.getElapsedTime();
+    const walkFreq = enemy.type === 'boss' ? 5.2 : 8.5;
+    const hop = Math.abs(Math.sin(t * walkFreq + enemy.pathDistance * 2.4));
+    const hitPunch = enemy.hitFlashTimer > 0 ? 1.2 : 1.0;
+    const squashX = (1 + (1 - hop) * 0.12) * hitPunch;
+    const stretchY = (0.92 + hop * 0.16) * hitPunch;
     spriteRef.current.position.y =
-      (enemy.type === 'boss' ? 0.85 : 0.56) +
-      Math.sin(t * 6.5 + enemy.pathDistance * 2) * 0.07;
+      (enemy.type === 'boss' ? 0.85 : 0.54) + hop * (enemy.type === 'boss' ? 0.12 : 0.16);
+    spriteRef.current.scale.set(
+      baseHeight * aspect * squashX,
+      baseHeight * stretchY,
+      1
+    );
   });
 
   return (
     <group position={pos3D}>
+      {/* Boss menacing crimson aura ring */}
+      {enemy.type === 'boss' && (
+        <mesh position={[0, 0.05, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+          <ringGeometry args={[0.78, 0.96, 32]} />
+          <meshBasicMaterial
+            color="#ef4444"
+            transparent
+            opacity={0.72}
+            side={THREE.DoubleSide}
+            toneMapped={false}
+          />
+        </mesh>
+      )}
       {/* Ground contact shadow disc */}
       <mesh position={[0, 0.03, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <circleGeometry args={[enemy.radius * 0.95, 16]} />

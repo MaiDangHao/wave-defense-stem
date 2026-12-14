@@ -3,6 +3,7 @@ import './App.css';
 import { soundEngine } from './audio/soundEngine';
 import { CompendiumModal } from './components/CompendiumModal';
 import { EndGameModal, WaveSummaryModal } from './components/GameModals';
+import { PortraitLockOverlay } from './components/PortraitLockOverlay';
 import { QuizModal } from './components/QuizModal';
 import { SettingsModal } from './components/SettingsModal';
 import { SidebarPanel } from './components/SidebarPanel';
@@ -16,8 +17,10 @@ import {
   computeMatchScore,
   computeStarRating,
   createInitialGameState,
+  getWaveDefinition,
   placeTowerAt,
   repairFortress,
+  resolveBossQuiz,
   selectSpellToCast,
   selectTowerAt,
   selectTowerToPlace,
@@ -62,6 +65,7 @@ import { Scene3D } from './scene/Scene3D';
 import { SPRITE_PATHS } from './scene/spriteTextures';
 import { useAuthStore } from './store/authStore';
 import { useSettingsStore } from './store/settingsStore';
+import { enterFullscreenLandscape } from './utils/fullscreenLandscape';
 
 type AppScreen = 'landing' | 'modes' | 'game';
 
@@ -89,6 +93,7 @@ interface HudSnapshot {
   currentMission: StemMission;
   matchScore: number;
   lastWaveSummaryNumber: number | null;
+  pendingBossQuizEnemyId: string | null;
 }
 
 function createHudSnapshot(state: GameState): HudSnapshot {
@@ -129,6 +134,7 @@ function createHudSnapshot(state: GameState): HudSnapshot {
     currentMission: { ...state.currentMission },
     matchScore: computeMatchScore(state),
     lastWaveSummaryNumber: state.lastWaveSummaryNumber,
+    pendingBossQuizEnemyId: state.pendingBossQuizEnemyId,
   };
 }
 
@@ -146,6 +152,9 @@ export function App() {
   const [showAdmin, setShowAdmin] = useState(false);
   const [announcement, setAnnouncement] = useState<SystemAnnouncement | null>(null);
   const [activeRoomCode, setActiveRoomCode] = useState<string | null>(null);
+  const [waveBanner, setWaveBanner] = useState<{ num: number; title: string } | null>(
+    null
+  );
   const [authModalTab, setAuthModalTab] = useState<'login' | 'register' | null>(null);
   const scoreSubmittedRef = useRef(false);
 
@@ -313,7 +322,11 @@ export function App() {
             : 'reinforcements'
         );
         syncHud();
-      } else if (e.key === ' ' && state.phase === 'WAVE') {
+      } else if (
+        e.key === ' ' &&
+        state.phase === 'WAVE' &&
+        !state.pendingBossQuizEnemyId
+      ) {
         e.preventDefault();
         state.paused = !state.paused;
         syncHud();
@@ -324,6 +337,7 @@ export function App() {
   }, [screen, syncHud]);
 
   const handleLaunchMode = (mode: GameMode) => {
+    void enterFullscreenLandscape();
     soundEngine.unlock();
     soundEngine.playClick();
     scoreSubmittedRef.current = false;
@@ -339,6 +353,7 @@ export function App() {
     mapId: typeof selectedMapId,
     mode: GameMode
   ) => {
+    void enterFullscreenLandscape();
     soundEngine.unlock();
     soundEngine.playClick();
     scoreSubmittedRef.current = false;
@@ -421,7 +436,15 @@ export function App() {
   };
 
   const handleStartWave = () => {
-    startNextWave(stateRef.current);
+    const started = startNextWave(stateRef.current);
+    if (started) {
+      const wDef = getWaveDefinition(
+        stateRef.current.mode,
+        stateRef.current.waveIndex
+      );
+      setWaveBanner({ num: wDef.waveNumber, title: wDef.title });
+      window.setTimeout(() => setWaveBanner(null), 2400);
+    }
     syncHud();
   };
 
@@ -484,10 +507,19 @@ export function App() {
     syncHud();
   };
 
+  const handleBossQuizComplete = (isCorrect: boolean) => {
+    resolveBossQuiz(stateRef.current, isCorrect);
+    if (isCorrect) {
+      incrementQuizCorrect(activeUserId);
+    }
+    syncHud();
+  };
+
   const anyModalOpen =
     showCompendium ||
     showSettings ||
     showQuiz ||
+    hud.pendingBossQuizEnemyId !== null ||
     showLeaderboard ||
     showOnlineRoom ||
     showTechTree ||
@@ -511,7 +543,10 @@ export function App() {
               soundEngine.unlock();
             }
           }}
-          onEnterPortal={() => setScreen('modes')}
+          onEnterPortal={() => {
+            void enterFullscreenLandscape();
+            setScreen('modes');
+          }}
           onOpenCompendium={() => setShowCompendium(true)}
           onOpenLeaderboard={() => setShowLeaderboard(true)}
           onOpenProfileHub={(tab = 'profile') => setProfileHubTab(tab)}
@@ -590,6 +625,19 @@ export function App() {
                 <span ref={fpsBadgeRef} className="fps-badge">
                   60 FPS
                 </span>
+              )}
+
+              {/* Low-HP Dramatic Crimson Vignette */}
+              {hud.hp <= 6 && hud.hp > 0 && (
+                <div className="low-hp-vignette" aria-hidden="true" />
+              )}
+
+              {/* Animated Game Wave Start Banner */}
+              {waveBanner && (
+                <div className="wave-announce-banner" key={waveBanner.num}>
+                  <span className="wave-announce-kicker">⚔ ĐỢT TẤN CÔNG #{waveBanner.num}</span>
+                  <strong>{waveBanner.title}</strong>
+                </div>
               )}
 
               {/* Live STEM Learning Mission Tracker */}
@@ -815,12 +863,23 @@ export function App() {
         />
       )}
 
-      {showQuiz && (
+      {showQuiz && hud.pendingBossQuizEnemyId === null && (
         <QuizModal
           onComplete={handleQuizComplete}
           onClose={() => setShowQuiz(false)}
         />
       )}
+
+      {screen === 'game' && hud.pendingBossQuizEnemyId !== null && (
+        <QuizModal
+          key={hud.pendingBossQuizEnemyId}
+          mode="boss"
+          onComplete={(isCorrect) => handleBossQuizComplete(isCorrect)}
+          onClose={() => {}}
+        />
+      )}
+
+      <PortraitLockOverlay />
     </>
   );
 }
